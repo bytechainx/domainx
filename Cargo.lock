@@ -123,7 +123,7 @@ dependencies = [
 [[package]]
 name = "decimalx"
 version = "0.2.0"
-source = "git+https://github.com/bytechainx/decimalx.git?rev=699111bc259cee7f3ef39e3663c66c4f6d99ef1b#699111bc259cee7f3ef39e3663c66c4f6d99ef1b"
+source = "git+https://github.com/bytechainx/decimalx.git?rev=0b042ade966aa5c8ce810f8f13ff06c3a929a416#0b042ade966aa5c8ce810f8f13ff06c3a929a416"
 dependencies = [
  "kernel",
  "serde",
@@ -131,13 +131,14 @@ dependencies = [
 
 [[package]]
 name = "domainx"
-version = "0.1.8"
+version = "0.2.0"
 dependencies = [
  "decimalx",
  "proptest",
  "serde",
  "serde_json",
  "static_assertions",
+ "temporal",
  "thiserror",
 ]
 
@@ -545,6 +546,14 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys",
+]
+
+[[package]]
+name = "temporal"
+version = "0.1.1"
+source = "git+https://github.com/bytechainx/temporal.git?rev=f5413b71b7cd0369935bd6b7adc34b40b4d33096#f5413b71b7cd0369935bd6b7adc34b40b4d33096"
+dependencies = [
+ "thiserror",
 ]
 
 [[package]]

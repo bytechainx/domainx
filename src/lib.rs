@@ -42,6 +42,12 @@ pub use strong_types::{
     StrongReportId, StrongTradeId, StrongTypeError, validate_price_tick, validate_qty_step,
 };
 
+pub mod time;
+pub use time::{
+    CivilDate, ObservationGranularity, ObservationPeriod, PrecisionError, TemporalError,
+    UnixTimeNs, timestamp_ms_to_unix_time_ns, unix_time_ns_to_timestamp_ms_checked,
+};
+
 mod validate;
 pub use validate::{
     ValidationError, validate_created_before_updated, validate_gtd_deadline,

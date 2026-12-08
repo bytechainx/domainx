@@ -2,6 +2,19 @@
 
 本仓库从独立 Git 源码版本 `0.1.5` 开始维护，不发布到 crates.io。
 
+## [0.2.0] - 2026-12-08
+
+### 变更
+
+- 版本升级至 `0.2.0`（按 `TYPE-D4` / `TYPE-D2b` Batch 2 候选合同路线演进）。
+- `decimalx` 依赖修订由 `699111b` 对齐为 `0b042ad`（`0b042ade966aa5c8ce810f8f13ff06c3a929a416`）。
+- 依据已授权跨仓边 `E-01`（`TYPE-D2b` PR `#1897`）新增 `temporal`（`0.1.1` / `f5413b71b7cd0369935bd6b7adc34b40b4d33096`）依赖。
+- 新增 `time` 模块并在 crate 根公开重导出 `UnixTimeNs`、`CivilDate`、`ObservationPeriod`、`TemporalError`、`PrecisionError`，以及 `timestamp_ms_to_unix_time_ns` / `unix_time_ns_to_timestamp_ms_checked` 受检双向转换函数（拒绝溢出与亚毫秒截断）。
+
+### 说明
+
+- 保持 `InstrumentKey`、`Timestamp`、订单/持仓/成交/执行回报/组合等既有公开类型与 `bea.rs`（`E-05`）零破坏兼容；不发布到 crates.io。
+
 ## [0.1.8] - 2026-11-17
 
 ### 变更
