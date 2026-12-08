@@ -36,6 +36,12 @@ pub struct InstrumentKey {
     pub symbol: String,
 }
 
+mod strong_types;
+pub use strong_types::{
+    ASSET_ID_MAX_LEN, AssetId, InstrumentSpec, StrongOrderId, StrongPortfolioId, StrongPositionId,
+    StrongReportId, StrongTradeId, StrongTypeError, validate_price_tick, validate_qty_step,
+};
+
 mod validate;
 pub use validate::{
     ValidationError, validate_created_before_updated, validate_gtd_deadline,
