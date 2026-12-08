@@ -20,7 +20,11 @@ pub enum ValidationError {
     Time(String),
 }
 
-/// DX-VAL-001：quantity / filled / remaining 均不得为负。
+/// DX-VAL-001：`quantity` / `filled` / `remaining` 均不得为负。
+///
+/// # Errors
+///
+/// 当任意数量字段小于零时返回 [`ValidationError::Quantity`]。
 pub fn validate_non_negative_quantities(
     quantity: Decimal,
     filled_quantity: Decimal,
@@ -44,7 +48,11 @@ pub fn validate_non_negative_quantities(
     Ok(())
 }
 
-/// DX-VAL-002：filled + remaining == quantity。
+/// DX-VAL-002：`filled + remaining == quantity`。
+///
+/// # Errors
+///
+/// 当 `filled_quantity + remaining_quantity` 发生十进制溢出或不等于 `quantity` 时返回 [`ValidationError::Quantity`]。
 pub fn validate_quantity_balance(
     quantity: Decimal,
     filled_quantity: Decimal,
@@ -72,14 +80,18 @@ pub fn validate_quantity_balance(
     Ok(())
 }
 
-/// DX-VAL-003：price / stop_price 仅在对应订单类型允许时出现。
+/// DX-VAL-003：`price` / `stop_price` 仅在对应订单类型允许时出现。
 ///
-/// | 类型 | price | stop_price |
+/// | 类型 | price | `stop_price` |
 /// |------|-------|------------|
 /// | Market | 必须 None | 必须 None |
 /// | Limit | 必须 Some | 必须 None |
-/// | StopMarket | 必须 None | 必须 Some |
-/// | StopLimit | 必须 Some | 必须 Some |
+/// | `StopMarket` | 必须 None | 必须 Some |
+/// | `StopLimit` | 必须 Some | 必须 Some |
+///
+/// # Errors
+///
+/// 当价格字段为负或与 `order_type` 要求的字段组合不匹配时返回 [`ValidationError::Price`]。
 pub fn validate_order_prices(
     order_type: &OrderType,
     price: Option<Decimal>,
@@ -130,7 +142,11 @@ pub fn validate_order_prices(
     Ok(())
 }
 
-/// DX-VAL-004：created_at <= updated_at。
+/// DX-VAL-004：`created_at <= updated_at`。
+///
+/// # Errors
+///
+/// 当 `created_at > updated_at` 时返回 [`ValidationError::Time`]。
 pub fn validate_created_before_updated(
     created_at: Timestamp,
     updated_at: Timestamp,
@@ -144,6 +160,10 @@ pub fn validate_created_before_updated(
 }
 
 /// DX-VAL-005：Gtd 截止时间不得早于创建时间。
+///
+/// # Errors
+///
+/// 当 `time_in_force` 为 [`TimeInForce::Gtd`] 且截止时刻早于 `created_at` 时返回 [`ValidationError::Time`]。
 pub fn validate_gtd_deadline(
     time_in_force: &TimeInForce,
     created_at: Timestamp,
@@ -159,6 +179,10 @@ pub fn validate_gtd_deadline(
 }
 
 /// 对完整 `Order` 运行 DX-VAL-001..005。
+///
+/// # Errors
+///
+/// 当数量、价格或时间不变量任一项校验失败时返回对应的 [`ValidationError`]。
 pub fn validate_order(order: &Order) -> Result<(), ValidationError> {
     validate_non_negative_quantities(
         order.quantity,

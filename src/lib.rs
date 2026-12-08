@@ -4,7 +4,13 @@
 
 #![cfg_attr(
     test,
-    allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable,
+        reason = "单元测试允许断言失败与 panic 路径验证"
+    )
 )]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -234,7 +240,7 @@ pub struct Order {
     pub status: OrderStatus,
     /// 限价；市价单为 `None`。
     pub price: Option<Decimal>,
-    /// StopMarket / StopLimit 订单的止损或触发价格。
+    /// `StopMarket` / `StopLimit` 订单的止损或触发价格。
     pub stop_price: Option<Decimal>,
     /// 下单数量。
     pub quantity: Decimal,
@@ -397,6 +403,10 @@ pub struct Portfolio {
 /// 将多资产手续费按 asset 汇总（同资产 amount 相加）。
 ///
 /// 使用 [`Decimal::checked_add`]；溢出时返回 [`ValidationError::Quantity`]。
+///
+/// # Errors
+///
+/// 当同一资产的手续费累加发生十进制溢出时返回 [`ValidationError::Quantity`]。
 pub fn aggregate_commissions_by_asset(
     items: &[Commission],
 ) -> Result<Vec<Commission>, ValidationError> {
@@ -607,8 +617,7 @@ mod tests {
             | OrderStatus::PendingReplace => {}
         }
         match TimeInForce::Gtc {
-            TimeInForce::Gtc | TimeInForce::Ioc | TimeInForce::Fok => {}
-            TimeInForce::Gtd(_) => {}
+            TimeInForce::Gtc | TimeInForce::Ioc | TimeInForce::Fok | TimeInForce::Gtd(_) => {}
         }
         match PositionDirection::Long {
             PositionDirection::Long | PositionDirection::Short | PositionDirection::Flat => {}

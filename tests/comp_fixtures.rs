@@ -1,4 +1,10 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "集成测试允许断言式 unwrap/expect/panic"
+)]
 //! DX-COMP-001：Position.status 与多资产手续费 fixture。
 
 use domainx::{
@@ -48,7 +54,7 @@ fn dx_comp_001_legacy_position_without_status_deserializes() {
 /// DX-COMP-001
 #[test]
 fn dx_comp_001_aggregate_commissions_empty() {
-    assert!(aggregate_commissions_by_asset(&[]).expect("empty").is_empty());
+    assert_eq!(aggregate_commissions_by_asset(&[]).expect("empty"), Vec::new());
     let one = [Commission { amount: Decimal::new(1, 0), asset: "BTC".into() }];
     assert_eq!(aggregate_commissions_by_asset(&one).expect("one").len(), 1);
 }

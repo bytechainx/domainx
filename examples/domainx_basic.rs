@@ -1,4 +1,10 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "示例程序允许直接断言与 expect"
+)]
 //! 最小消费者路径：值对象构造 + DX-VAL 校验 + 佣金聚合。
 //!
 //! ```bash
@@ -53,11 +59,14 @@ fn main() {
     let aggregated = aggregate_commissions_by_asset(&commissions).expect("commission aggregate");
     assert_eq!(aggregated.len(), 2, "BNB + USDT buckets");
 
-    println!(
-        "domainx-consumer: ok profile={} commissions={} instrument={}/{}",
-        profile_label(),
-        aggregated.len(),
-        order.instrument.exchange,
-        order.instrument.symbol,
-    );
+    #[expect(clippy::print_stdout, reason = "示例程序需要向标准输出展示运行结果")]
+    {
+        println!(
+            "domainx-consumer: ok profile={} commissions={} instrument={}/{}",
+            profile_label(),
+            aggregated.len(),
+            order.instrument.exchange,
+            order.instrument.symbol,
+        );
+    }
 }

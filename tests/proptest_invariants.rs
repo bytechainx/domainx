@@ -1,4 +1,10 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "集成测试允许断言式 unwrap/expect/panic"
+)]
 //! T-PROPERTY：数量守恒、TIF serde 往返、同资产佣金结合律。
 //!
 //! 策略显式含非法三元组、GTD 早于 created、佣金近上界。禁止恒真断言。

@@ -1,5 +1,11 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
-//! T-BOUNDARY：数量溢出能红；空 InstrumentKey 只记录现状（ADR-001 不做校验）。
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "集成测试允许断言式 unwrap/expect/panic"
+)]
+//! T-BOUNDARY：数量溢出能红；空 `InstrumentKey` 只记录现状（ADR-001 不做校验）。
 
 use domainx::{
     Decimal, DecimalError, InstrumentKey, Order, OrderSide, OrderStatus, OrderType, TimeInForce,
@@ -48,7 +54,7 @@ fn quantity_overflow_preserves_decimal_error_source() {
     assert_eq!(dec_err, &DecimalError::RepresentationOverflow);
 }
 
-/// ADR-001：InstrumentKey 不做校验。空 exchange/symbol 不是 validate_order 失败原因。
+/// ADR-001：`InstrumentKey` 不做校验。空 exchange/symbol 不是 `validate_order` 失败原因。
 #[test]
 fn empty_instrument_key_is_not_validated_adr001() {
     let mut order = valid_limit();

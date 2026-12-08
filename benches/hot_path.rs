@@ -1,5 +1,11 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
-//! domainx 热路径：validate_order + serde 往返 + 佣金汇总。
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "基准测试允许直接断言与异常中止"
+)]
+//! domainx 热路径：`validate_order` + serde 往返 + 佣金汇总。
 //!
 //! 每轮使用不同 quantity / 佣金金额，禁止空转同一 fixture 当完成。
 use std::hint::black_box;
@@ -84,17 +90,20 @@ fn main() {
     }
     let aggregate_elapsed = start.elapsed();
 
-    println!(
-        "bench_domainx_validate_order: iters={n} total={validate_elapsed:?} per_iter={:?}",
-        validate_elapsed / n
-    );
-    println!(
-        "bench_domainx_serde_roundtrip: iters={n} total={serde_elapsed:?} per_iter={:?}",
-        serde_elapsed / n
-    );
-    println!(
-        "bench_domainx_aggregate: iters={n} total={aggregate_elapsed:?} per_iter={:?} acc={}",
-        aggregate_elapsed / n,
-        black_box(acc)
-    );
+    #[expect(clippy::print_stdout, reason = "基准测试需要向标准输出打印耗时统计")]
+    {
+        println!(
+            "bench_domainx_validate_order: iters={n} total={validate_elapsed:?} per_iter={:?}",
+            validate_elapsed / n
+        );
+        println!(
+            "bench_domainx_serde_roundtrip: iters={n} total={serde_elapsed:?} per_iter={:?}",
+            serde_elapsed / n
+        );
+        println!(
+            "bench_domainx_aggregate: iters={n} total={aggregate_elapsed:?} per_iter={:?} acc={}",
+            aggregate_elapsed / n,
+            black_box(acc)
+        );
+    }
 }

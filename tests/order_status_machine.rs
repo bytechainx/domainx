@@ -1,4 +1,10 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "集成测试允许断言式 unwrap/expect/panic"
+)]
 //! T-STATE-MACHINE / T-BACKTEST：测试内私有合法/非法转移表。
 //!
 //! 禁止生产 `is_legal_*` 公共 API；本文件函数均为测试私有。

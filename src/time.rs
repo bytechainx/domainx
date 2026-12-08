@@ -15,6 +15,8 @@ pub use temporal::{
 
 /// 将 [`Timestamp`]（UTC Unix 毫秒）受检换算为 [`UnixTimeNs`]。
 ///
+/// # Errors
+///
 /// 当毫秒值乘以 `1_000_000` 超出 `i64` 纳秒表示范围时，返回
 /// [`TemporalError::Precision`]`(`[`PrecisionError::Overflow`]`)`。
 ///
@@ -37,6 +39,8 @@ pub fn timestamp_ms_to_unix_time_ns(ms: Timestamp) -> Result<UnixTimeNs, Tempora
 }
 
 /// 将 [`UnixTimeNs`] 无损换算为 [`Timestamp`]（UTC Unix 毫秒）。
+///
+/// # Errors
 ///
 /// 仅当纳秒值严格对齐整毫秒（`as_unix_nanos() % 1_000_000 == 0`）时成功；
 /// 任何非零亚毫秒分量（无论正负时刻）均拒绝截断，返回

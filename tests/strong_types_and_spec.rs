@@ -1,4 +1,10 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "集成测试允许断言式 unwrap/expect/panic"
+)]
 //! 强类型 ID、`AssetId` 与 `InstrumentSpec` tick/step 对齐校验测试。
 
 use std::str::FromStr;
@@ -64,7 +70,7 @@ fn strong_ids_accept_valid_and_reject_empty_or_whitespace() {
     assert_eq!(ord.as_str(), "ord-001");
     assert_eq!(ord.to_string(), "ord-001");
     assert_eq!(trd.as_ref(), "trd-001");
-    assert_eq!(pos.clone().into_inner(), "pos-001");
+    assert_eq!(pos.into_inner(), "pos-001");
     assert_eq!(rpt.as_str(), "rpt-001");
     assert_eq!(pf.as_str(), "pf-001");
 

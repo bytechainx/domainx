@@ -1,5 +1,11 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
-//! DX-API-002：版本化 JSON fixture round-trip（camelCase / Decimal / TimeInForce）。
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "集成测试允许断言式 unwrap/expect/panic"
+)]
+//! DX-API-002：版本化 JSON fixture round-trip（camelCase / Decimal / `TimeInForce`）。
 //!
 //! Decimal wire 为 decimalx v1：`{mantissa, scale}`；**写入** `mantissa` 为十进制字符串（读兼容历史 JSON 整数）。
 
@@ -36,8 +42,8 @@ fn dx_api_002_fixture_order_limit_round_trip_and_validate() {
     // decimalx wire v1：结构字段；交换剖面写入 string mantissa
     let qty = json.get("quantity").expect("quantity");
     assert_eq!(decimal_mantissa_i128(qty), Some(15000));
-    assert_eq!(qty.get("scale").and_then(|v| v.as_u64()), Some(4));
-    assert!(qty.get("mantissa").and_then(|v| v.as_str()).is_some());
+    assert_eq!(qty.get("scale").and_then(Value::as_u64), Some(4));
+    assert!(qty.get("mantissa").and_then(Value::as_str).is_some());
 
     let again: Order = serde_json::from_value(json).expect("round-trip");
     assert_eq!(order, again);
@@ -134,7 +140,7 @@ fn dx_api_002_enum_variants_use_camel_case_wire_names() {
     for (label, value) in cases {
         let s = value.as_str().unwrap_or_else(|| panic!("{label} must be string"));
         assert!(
-            s.chars().next().is_some_and(|c| c.is_lowercase()) || s.contains(char::is_uppercase),
+            s.chars().next().is_some_and(char::is_lowercase) || s.contains(char::is_uppercase),
             "{label}: unexpected wire form {s}"
         );
         // 具体 camelCase 期望
@@ -282,7 +288,7 @@ fn portfolio_fixture() -> serde_json::Value {
 fn dx_api_002_portfolio_commissions_absent_defaults_to_empty() {
     let portfolio: Portfolio =
         serde_json::from_value(portfolio_fixture()).expect("portfolio without commissions");
-    assert!(portfolio.commissions.is_empty());
+    assert_eq!(portfolio.commissions, Vec::new());
 }
 
 /// DX-API-002：`commissions: null` 不是缺失，须反序列化失败。
@@ -301,5 +307,5 @@ fn dx_api_002_portfolio_commissions_explicit_empty() {
     value["commissions"] = serde_json::json!([]);
     let portfolio: Portfolio =
         serde_json::from_value(value).expect("portfolio with empty commissions");
-    assert!(portfolio.commissions.is_empty());
+    assert_eq!(portfolio.commissions, Vec::new());
 }

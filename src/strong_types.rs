@@ -83,6 +83,10 @@ macro_rules! define_strong_id {
 
         impl $name {
             /// 受检构造非空强类型标识（拒绝空串、纯空白、首尾空白与控制字符）。
+            ///
+            /// # Errors
+            ///
+            /// 当输入为空串、包含首尾空白或控制字符时返回 [`StrongTypeError`]。
             pub fn try_new(value: impl Into<String>) -> Result<Self, StrongTypeError> {
                 let raw = value.into();
                 validate_strong_id(&raw, $kind)?;
@@ -194,6 +198,10 @@ pub struct AssetId(String);
 
 impl AssetId {
     /// 受检构造资产标识（仅允许 `1..=32` 位 `[A-Z0-9_-]`，拒绝空串、空白、小写与非法字符）。
+    ///
+    /// # Errors
+    ///
+    /// 当输入为空、超过 32 字节或包含非 `[A-Z0-9_-]` 字符时返回 [`StrongTypeError::InvalidAssetId`]。
     pub fn try_new(value: impl Into<String>) -> Result<Self, StrongTypeError> {
         let raw = value.into();
         let bytes = raw.as_bytes();
@@ -284,6 +292,10 @@ pub struct InstrumentSpec {
 
 impl InstrumentSpec {
     /// 校验标的规格本身的数值不变量（`tick_size`、`step_size`、`contract_multiplier` 均须严格为正）。
+    ///
+    /// # Errors
+    ///
+    /// 当 `tick_size`、`step_size` 或 `contract_multiplier` 非正时返回 [`ValidationError`]。
     pub fn validate(&self) -> Result<(), ValidationError> {
         if self.tick_size <= Decimal::ZERO {
             return Err(ValidationError::Price(format!(
@@ -308,6 +320,10 @@ impl InstrumentSpec {
 }
 
 /// 校验价格为正数且为 `spec.tick_size` 的精确整数倍。
+///
+/// # Errors
+///
+/// 当 `spec.tick_size` 或 `price` 非正，或 `price` 不是 `spec.tick_size` 的精确整数倍时返回 [`ValidationError::Price`]。
 pub fn validate_price_tick(price: Decimal, spec: &InstrumentSpec) -> Result<(), ValidationError> {
     if spec.tick_size <= Decimal::ZERO {
         return Err(ValidationError::Price(format!("tick_size 必须严格为正: {}", spec.tick_size)));
@@ -325,6 +341,10 @@ pub fn validate_price_tick(price: Decimal, spec: &InstrumentSpec) -> Result<(), 
 }
 
 /// 校验数量为正数且为 `spec.step_size` 的精确整数倍。
+///
+/// # Errors
+///
+/// 当 `spec.step_size` 或 `qty` 非正，或 `qty` 不是 `spec.step_size` 的精确整数倍时返回 [`ValidationError::Quantity`]。
 pub fn validate_qty_step(qty: Decimal, spec: &InstrumentSpec) -> Result<(), ValidationError> {
     if spec.step_size <= Decimal::ZERO {
         return Err(ValidationError::Quantity(

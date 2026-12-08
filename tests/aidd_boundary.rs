@@ -1,11 +1,17 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "集成测试允许断言式 unwrap/expect/panic"
+)]
 //! `domainx` 的 AI 生成边界候选；逐条人工复核后保留。
-//!
-//! // AIDD: 负数量 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §约束，数量不能为负 | 结论=保留
-//! // AIDD: 成交加剩余不等于原数量 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §约束，数量守恒 | 结论=保留
-//! // AIDD: GTD 截止早于创建时间 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §约束，截止时间有效 | 结论=保留
-//! // AIDD: commission 输入跨资产 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §范围，按币种分组汇总 | 结论=保留
-//! // AIDD: instrument 标识包含不同交易场所 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §职责，身份保留 exchange 与 symbol | 结论=保留
+
+// AIDD: 负数量 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §约束，数量不能为负 | 结论=保留
+// AIDD: 成交加剩余不等于原数量 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §约束，数量守恒 | 结论=保留
+// AIDD: GTD 截止早于创建时间 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §约束，截止时间有效 | 结论=保留
+// AIDD: commission 输入跨资产 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §范围，按币种分组汇总 | 结论=保留
+// AIDD: instrument 标识包含不同交易场所 | 来源=AI | 复核=ZoneCNH/2026-09-24 | 依据=标准.md §职责，身份保留 exchange 与 symbol | 结论=保留
 
 use decimalx::Decimal;
 use domainx::{
@@ -40,5 +46,5 @@ fn instrument_identity_keeps_exchange_and_symbol() {
 
 #[test]
 fn empty_commission_set_is_empty() {
-    assert!(aggregate_commissions_by_asset(&[]).unwrap().is_empty());
+    assert_eq!(aggregate_commissions_by_asset(&[]).unwrap(), Vec::new());
 }
