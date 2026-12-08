@@ -123,7 +123,7 @@ dependencies = [
 [[package]]
 name = "decimalx"
 version = "0.2.0"
-source = "git+https://github.com/bytechainx/decimalx.git?rev=0b042ade966aa5c8ce810f8f13ff06c3a929a416#0b042ade966aa5c8ce810f8f13ff06c3a929a416"
+source = "git+https://github.com/bytechainx/decimalx.git?rev=e3cd112313086586cc561f8e7d7d7061fc86ce1a#e3cd112313086586cc561f8e7d7d7061fc86ce1a"
 dependencies = [
  "kernel",
  "serde",
