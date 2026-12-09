@@ -13,6 +13,130 @@ pub use temporal::{
     CivilDate, ObservationGranularity, ObservationPeriod, PrecisionError, TemporalError, UnixTimeNs,
 };
 
+/// `UnixTimeNs` 的严格 JSON 字符串编解码辅助模块（GSTS §10.1：64 位规范整数字符串）。
+pub(crate) mod serde_unix_time_ns {
+    use serde::Deserialize;
+    use serde::de::{self, Deserializer};
+    use serde::ser::Serializer;
+    use temporal::UnixTimeNs;
+
+    #[expect(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "serde #[serde(with)] 序列化回调要求固定按引用接收字段"
+    )]
+    pub(crate) fn serialize<S: Serializer>(
+        value: &UnixTimeNs,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&value.as_unix_nanos().to_string())
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<UnixTimeNs, D::Error> {
+        let raw = String::deserialize(deserializer)?;
+        parse_strict_i64_str(&raw).map(UnixTimeNs::from_unix_nanos).map_err(de::Error::custom)
+    }
+
+    pub(crate) fn parse_strict_i64_str(raw: &str) -> Result<i64, String> {
+        let bytes = raw.as_bytes();
+        if bytes.is_empty() {
+            return Err("UnixTimeNs 整数字符串不能为空".to_string());
+        }
+        let valid_shape = if bytes == b"0" {
+            true
+        } else {
+            let digits = match bytes.first() {
+                Some(b'-') => &bytes[1..],
+                _ => bytes,
+            };
+            matches!(digits.first(), Some(b'1'..=b'9')) && digits.iter().all(u8::is_ascii_digit)
+        };
+        if !valid_shape {
+            return Err(format!("UnixTimeNs 必须为规范十进制整数字符串，拒绝 {raw:?}"));
+        }
+        raw.parse::<i64>().map_err(|_| format!("UnixTimeNs 超出 i64 纳秒范围: {raw:?}"))
+    }
+}
+
+/// `Option<UnixTimeNs>` 的严格 JSON 字符串编解码辅助模块（GSTS §10.1）。
+pub(crate) mod serde_unix_time_ns_option {
+    use super::serde_unix_time_ns::parse_strict_i64_str;
+    use serde::Deserialize;
+    use serde::de::{self, Deserializer};
+    use serde::ser::Serializer;
+    use temporal::UnixTimeNs;
+
+    #[expect(
+        clippy::ref_option,
+        reason = "serde #[serde(with)] 序列化回调要求固定按 &Option<T> 接收字段"
+    )]
+    pub(crate) fn serialize<S: Serializer>(
+        value: &Option<UnixTimeNs>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        match value {
+            Some(ts) => serializer.serialize_some(&ts.as_unix_nanos().to_string()),
+            None => serializer.serialize_none(),
+        }
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<UnixTimeNs>, D::Error> {
+        let raw = Option::<String>::deserialize(deserializer)?;
+        match raw {
+            None => Ok(None),
+            Some(text) => parse_strict_i64_str(&text)
+                .map(|ns| Some(UnixTimeNs::from_unix_nanos(ns)))
+                .map_err(de::Error::custom),
+        }
+    }
+}
+
+/// `Option<CivilDate>` 的规范 `YYYY-MM-DD` JSON 编解码辅助模块（GSTS §10.1）。
+pub(crate) mod serde_civil_date_option {
+    use serde::Deserialize;
+    use serde::de::{self, Deserializer};
+    use serde::ser::Serializer;
+    use std::str::FromStr;
+    use temporal::CivilDate;
+
+    #[expect(
+        clippy::ref_option,
+        clippy::trivially_copy_pass_by_ref,
+        reason = "serde #[serde(with)] 序列化回调要求固定按 &Option<T> 接收字段"
+    )]
+    pub(crate) fn serialize<S: Serializer>(
+        value: &Option<CivilDate>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        match value {
+            Some(date) => serializer.serialize_some(&date.to_string()),
+            None => serializer.serialize_none(),
+        }
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<CivilDate>, D::Error> {
+        let raw = Option::<String>::deserialize(deserializer)?;
+        match raw {
+            None => Ok(None),
+            Some(text) => {
+                if text.len() != 10 {
+                    return Err(de::Error::custom(format!(
+                        "CivilDate 必须严格符合 YYYY-MM-DD 格式: {text:?}"
+                    )));
+                }
+                CivilDate::from_str(&text)
+                    .map(Some)
+                    .map_err(|err| de::Error::custom(format!("非法 CivilDate({text:?}): {err}")))
+            }
+        }
+    }
+}
+
 /// 将 [`Timestamp`]（UTC Unix 毫秒）受检换算为 [`UnixTimeNs`]。
 ///
 /// # Errors

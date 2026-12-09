@@ -16,8 +16,8 @@
 #![deny(missing_docs)]
 #![deny(unreachable_pub)]
 
-/// 公开重导出 `decimalx::Decimal`（ADR-007 唯一底座；kp4 自 `rust_decimal` 收敛）。
-pub use decimalx::{Decimal, DecimalError};
+/// 公开重导出 `decimalx` 精确数值底座与舍入策略（ADR-007 唯一底座；kp4 自 `rust_decimal` 收敛）。
+pub use decimalx::{Decimal, DecimalError, RoundingStrategy};
 
 // ---------------------------------------------------------------------------
 // InstrumentKey（core 平面唯一 canonical owner；ADR-001 / DX-CAN-001）
@@ -32,6 +32,8 @@ pub use decimalx::{Decimal, DecimalError};
 /// 产品线推断、不做校验。`exchange` 应为稳定小写 provider key（如 `binance`），
 /// `symbol` 为 provider 规范化后的原生标的。适配器负责保存双向映射。
 ///
+/// 迁移窗口（TC-002）：兼容保留；新受检入口请通过 [`InstrumentKey::try_into_identity`] 升级为 [`InstrumentIdentity`]。
+///
 /// serde wire：`{"exchange": "..", "symbol": ".."}`（camelCase 单词不改变字段名）。
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -41,6 +43,18 @@ pub struct InstrumentKey {
     /// Provider 原生交易对符号（如 `BTCUSDT`、`BTC-USDT`）。
     pub symbol: String,
 }
+
+mod approx;
+pub use approx::{
+    ExactProvenance, FiniteF64, NumericError, NumericMode, ProvenancedDecimal,
+    validate_exact_provenance,
+};
+
+mod identity;
+pub use identity::{
+    ASSET_CODE_SOURCE_MAX_LEN, AssetCode, AssetCodeProfile, AssetIdentity, ContractParams,
+    IdentityError, InstrumentIdentity, OptionKind, ProductLine,
+};
 
 mod strong_types;
 pub use strong_types::{
@@ -61,23 +75,43 @@ pub use validate::{
     validate_quantity_balance,
 };
 
+mod validated;
+pub use validated::{
+    DomainValidationError, ValidatedCommission, ValidatedOrder, ValidatedTimeInForce,
+    ValidatedTrade, try_validate_order, try_validate_trade,
+};
+
+mod unit;
+pub use unit::{
+    AssetAmount, InverseContractExposure, RateUnit, RateValue, convert_rate_unit,
+    inverse_contract_exposure, inverse_contract_exposure_with_spec, linear_contract_notional,
+    linear_contract_notional_with_spec, spot_notional,
+};
+
+mod valuation;
+pub use valuation::{
+    ExchangeRateQuote, NativeAssetPnL, PitQualification, PortfolioValuation, UnvaluedAssetEntry,
+    UnvaluedReason, ValuationContext, ValuationCoverage, ValuationError, ValuedPnL,
+    value_portfolio,
+};
+
 use serde::{Deserialize, Serialize};
 
 // ---------------------------------------------------------------------------
 // Type aliases
 // ---------------------------------------------------------------------------
 
-/// 唯一订单标识，由交易场所分配。
+/// 唯一订单标识（存量未检别名；TC-005 迁移窗口内兼容保留，新受检入口请用 [`StrongOrderId`]）。
 pub type OrderId = String;
-/// 唯一成交标识，由交易场所分配。
+/// 唯一成交标识（存量未检别名；TC-005 迁移窗口内兼容保留，新受检入口请用 [`StrongTradeId`]）。
 pub type TradeId = String;
-/// 唯一执行回报标识。
+/// 唯一执行回报标识（存量未检别名；TC-005 迁移窗口内兼容保留，新受检入口请用 [`StrongReportId`]）。
 pub type ReportId = String;
-/// 唯一持仓标识。
+/// 唯一持仓标识（存量未检别名；TC-005 迁移窗口内兼容保留，新受检入口请用 [`StrongPositionId`]）。
 pub type PositionId = String;
-/// 唯一组合标识。
+/// 唯一组合标识（存量未检别名；TC-005 迁移窗口内兼容保留，新受检入口请用 [`StrongPortfolioId`]）。
 pub type PortfolioId = String;
-/// 自 1970-01-01 UTC 起计算的 Unix 毫秒时间戳。
+/// 自 1970-01-01 UTC 起计算的 Unix 毫秒时间戳（存量未检别名；TC-005 迁移窗口内兼容保留，新入口请用 [`UnixTimeNs`]）。
 pub type Timestamp = i64;
 
 // ---------------------------------------------------------------------------
@@ -210,13 +244,13 @@ pub enum ExecType {
 // Commission
 // --------------------------------------------------------------------------
 
-/// 成交手续费明细。
+/// 成交手续费明细（存量未检 DTO；TC-005 迁移窗口内兼容保留，新受检入口请用 [`ValidatedCommission`]）。
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Commission {
     /// 手续费金额。
     pub amount: Decimal,
-    /// 手续费计价资产。
+    /// 手续费计价资产（存量未检字符串；受检入口请迁移至 [`AssetId`]）。
     pub asset: String,
 }
 
@@ -224,13 +258,13 @@ pub struct Commission {
 // Order
 // ---------------------------------------------------------------------------
 
-/// 交易订单。
+/// 交易订单（存量未检 DTO；TC-005 迁移窗口内兼容保留，可信入口请经 [`try_validate_order`] 构造 [`ValidatedOrder`]）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Order {
-    /// 交易场所分配的订单标识。
+    /// 交易场所分配的订单标识（存量未检别名；受检入口请迁移至 [`StrongOrderId`]）。
     pub order_id: OrderId,
-    /// 标的标识（规范类型为 `InstrumentKey`；ADR-001 / DX-CAN-001）。
+    /// 标的标识（规范类型为 `InstrumentKey`；ADR-001 / DX-CAN-001；受检入口请映射为 [`InstrumentIdentity`]）。
     pub instrument: InstrumentKey,
     /// 订单方向（买入或卖出）。
     pub side: OrderSide,
@@ -250,11 +284,11 @@ pub struct Order {
     pub remaining_quantity: Decimal,
     /// 平均成交价格，部分或全部成交后可用。
     pub avg_fill_price: Option<Decimal>,
-    /// 订单有效期策略。
+    /// 订单有效期策略（受检入口请迁移至 [`ValidatedTimeInForce`]）。
     pub time_in_force: TimeInForce,
-    /// 订单创建时间，Unix 毫秒。
+    /// 订单创建时间，Unix 毫秒（存量未检别名；受检入口请迁移至 [`UnixTimeNs`]）。
     pub created_at: Timestamp,
-    /// 最近更新时间，Unix 毫秒。
+    /// 最近更新时间，Unix 毫秒（存量未检别名；受检入口请迁移至 [`UnixTimeNs`]）。
     pub updated_at: Timestamp,
     /// 客户端提供的订单标识，可选。
     pub client_order_id: Option<String>,
@@ -264,13 +298,13 @@ pub struct Order {
 // Position
 // ---------------------------------------------------------------------------
 
-/// 交易持仓。
+/// 交易持仓（存量未检 DTO；TC-005 迁移窗口内兼容保留，新受检路径请用 [`StrongPositionId`]/[`InstrumentIdentity`]/[`NativeAssetPnL`]）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Position {
-    /// 持仓标识。
+    /// 持仓标识（存量未检别名；受检入口请迁移至 [`StrongPositionId`]）。
     pub position_id: PositionId,
-    /// 标的标识（规范类型为 `InstrumentKey`；ADR-001 / DX-CAN-001）。
+    /// 标的标识（规范类型为 `InstrumentKey`；ADR-001 / DX-CAN-001；受检入口请映射为 [`InstrumentIdentity`]）。
     pub instrument: InstrumentKey,
     /// 持仓方向（多头、空头或空仓）。
     pub direction: PositionDirection,
@@ -283,13 +317,13 @@ pub struct Position {
     pub entry_price: Decimal,
     /// 当前市场价格。
     pub current_price: Decimal,
-    /// 未实现盈亏。
+    /// 未实现盈亏（存量无币种标量；跨资产汇总请迁移至 [`NativeAssetPnL`] + [`ValuationContext`]）。
     pub unrealized_pnl: Decimal,
-    /// 已实现盈亏。
+    /// 已实现盈亏（存量无币种标量；跨资产汇总请迁移至 [`NativeAssetPnL`] + [`ValuationContext`]）。
     pub realized_pnl: Decimal,
-    /// 持仓创建时间，Unix 毫秒。
+    /// 持仓创建时间，Unix 毫秒（受检入口请迁移至 [`UnixTimeNs`]）。
     pub created_at: Timestamp,
-    /// 最近更新时间，Unix 毫秒。
+    /// 最近更新时间，Unix 毫秒（受检入口请迁移至 [`UnixTimeNs`]）。
     pub updated_at: Timestamp,
 }
 
@@ -297,15 +331,15 @@ pub struct Position {
 // Trade
 // ---------------------------------------------------------------------------
 
-/// 已撮合的成交。
+/// 已撮合的成交（存量未检 DTO；TC-005 迁移窗口内兼容保留，可信入口请经 [`try_validate_trade`] 构造 [`ValidatedTrade`]）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Trade {
-    /// 成交标识。
+    /// 成交标识（存量未检别名；受检入口请迁移至 [`StrongTradeId`]）。
     pub trade_id: TradeId,
-    /// 父订单标识。
+    /// 父订单标识（存量未检别名；受检入口请迁移至 [`StrongOrderId`]）。
     pub order_id: OrderId,
-    /// 标的标识（规范类型为 `InstrumentKey`；ADR-001 / DX-CAN-001）。
+    /// 标的标识（规范类型为 `InstrumentKey`；ADR-001 / DX-CAN-001；受检入口请映射为 [`InstrumentIdentity`]）。
     pub instrument: InstrumentKey,
     /// 成交方向。
     pub side: OrderSide,
@@ -313,9 +347,9 @@ pub struct Trade {
     pub price: Decimal,
     /// 成交数量。
     pub quantity: Decimal,
-    /// 手续费，可选。
+    /// 手续费，可选（受检入口请迁移至 [`ValidatedCommission`]）。
     pub commission: Option<Commission>,
-    /// 成交时间，Unix 毫秒。
+    /// 成交时间，Unix 毫秒（受检入口请迁移至 [`UnixTimeNs`]）。
     pub executed_at: Timestamp,
     /// 是否为 maker 成交（`true`）、taker 成交（`false`），或未知（`None`）。
     pub is_maker: Option<bool>,
@@ -325,19 +359,19 @@ pub struct Trade {
 // ExecutionReport
 // ---------------------------------------------------------------------------
 
-/// 交易场所针对订单生命周期事件发送的执行回报。
+/// 执行回报（存量未检 DTO；TC-005 迁移窗口内兼容保留，新受检路径请绑定 [`StrongReportId`]/[`InstrumentIdentity`]/[`UnixTimeNs`]）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExecutionReport {
-    /// 回报标识。
+    /// 回报标识（存量未检别名；受检入口请迁移至 [`StrongReportId`]）。
     pub report_id: ReportId,
-    /// 关联订单标识。
+    /// 关联订单标识（存量未检别名；受检入口请迁移至 [`StrongOrderId`]）。
     pub order_id: OrderId,
     /// 描述该事件的执行类型。
     pub exec_type: ExecType,
     /// 事件发生后的订单状态。
     pub order_status: OrderStatus,
-    /// 标的标识（规范类型为 `InstrumentKey`；ADR-001 / DX-CAN-001）。
+    /// 标的标识（规范类型为 `InstrumentKey`；ADR-001 / DX-CAN-001；受检入口请映射为 [`InstrumentIdentity`]）。
     pub instrument: InstrumentKey,
     /// 订单方向。
     pub side: OrderSide,
@@ -357,11 +391,11 @@ pub struct ExecutionReport {
     pub remaining_quantity: Decimal,
     /// 手续费，可选。
     pub commission: Option<Commission>,
-    /// 最近一笔成交的标识，可选。
+    /// 最近一笔成交的标识，可选（受检入口请迁移至 [`StrongTradeId`]）。
     pub trade_id: Option<TradeId>,
     /// 拒绝原因，可选。
     pub reject_reason: Option<String>,
-    /// 事件时间，Unix 毫秒。
+    /// 事件时间，Unix 毫秒（受检入口请迁移至 [`UnixTimeNs`]）。
     pub occurred_at: Timestamp,
 }
 
@@ -369,19 +403,19 @@ pub struct ExecutionReport {
 // Portfolio
 // ---------------------------------------------------------------------------
 
-/// 投资组合，包含持仓及汇总盈亏。
+/// 投资组合（存量未检 DTO；TC-004/005 迁移窗口内兼容保留，跨资产估值请迁移至 [`ValuationContext`] + [`PortfolioValuation`]）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Portfolio {
-    /// 组合标识。
+    /// 组合标识（存量未检别名；受检入口请迁移至 [`StrongPortfolioId`]）。
     pub portfolio_id: PortfolioId,
     /// 所属账户标识。
     pub account_id: String,
     /// 组合中的持仓。
     pub positions: Vec<Position>,
-    /// 所有持仓的未实现盈亏合计。
+    /// 所有持仓的未实现盈亏合计（存量标量；跨资产估值请迁移至 [`PortfolioValuation`]）。
     pub total_unrealized_pnl: Decimal,
-    /// 所有持仓的已实现盈亏合计。
+    /// 所有持仓的已实现盈亏合计（存量标量；跨资产估值请迁移至 [`PortfolioValuation`]）。
     pub total_realized_pnl: Decimal,
     /// 累计手续费总额。
     ///
@@ -392,7 +426,7 @@ pub struct Portfolio {
     pub commissions: Vec<Commission>,
     /// 已执行的成交笔数。
     pub total_trades: u64,
-    /// 最近更新时间，Unix 毫秒。
+    /// 最近更新时间，Unix 毫秒（受检入口请迁移至 [`UnixTimeNs`]）。
     pub updated_at: Timestamp,
 }
 
