@@ -1,12 +1,12 @@
 //! 资产代码剖面、资产身份与标的身份边界（TC-001 Path B + TC-002）。
 //!
-//! 本模块与存量 [`AssetId`]、[`InstrumentKey`] 零破坏共存，建立清晰的身份层次：
+//! 本模块与存量 [`AssetId`]、[`crate::InstrumentKey`] 零破坏共存，建立清晰的身份层次：
 //! - [`AssetCode`]：保留来源原始代码与语法剖面（[`AssetCodeProfile`]），显式区分跨语言
 //!   接受集合差异（如 `BTC.B`、`_BTC`、`-BTC`），并提供到 [`AssetId`] 的受检转换；
 //! - [`AssetIdentity`]：强制绑定 `asset_code` + `namespace` + 至少一项适用身份维度
 //!   （`network` 或 `issuer`），杜绝仅凭裸字符串猜测资产身份；
 //! - [`ProductLine`] 与 [`InstrumentIdentity`]：区分 `Spot`/`Usdm`/`Coinm`/`Options`
-//!   及合约参数，并为既有 [`InstrumentKey`] 提供显式受检映射。
+//!   及合约参数，并为既有 [`crate::InstrumentKey`] 提供显式受检映射。
 //!
 //! # 编译期反绕过守卫
 //!
