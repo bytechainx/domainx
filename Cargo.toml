@@ -19,9 +19,9 @@ name = "domainx"
 serde = { version = "1", features = ["derive"] }
 # ADR-007：Decimal 族唯一底座为 decimalx（kp4：rust_decimal → decimalx）
 # rev 须与 workspace crates.lock.json 登记的 decimalx SHA 对齐（Goal 029 T010 / DDR-028）
-decimalx = { version = "0.2.0", git = "https://github.com/bytechainx/decimalx.git", rev = "5306256bdb10728b16858ca85c2f8fe80633466d" }
+decimalx = { version = "0.2.0", git = "https://github.com/bytechainx/decimalx.git", rev = "f993df8beb9f49e45f5a5d6da2b662833db452fd" }
 # E-01（TYPE-D2b PR #1897 授权）：时间值对象与精度校验底座为 temporal
-temporal = { version = "0.1.1", git = "https://github.com/bytechainx/temporal.git", rev = "741c636a388e35049397b3b0b26653555fe0f9d8" }
+temporal = { version = "0.1.1", git = "https://github.com/bytechainx/temporal.git", rev = "27ef484c844755392238a282e9500c0fc8c437a2" }
 thiserror = "2"
 
 [dev-dependencies]
