@@ -123,7 +123,7 @@ dependencies = [
 [[package]]
 name = "decimalx"
 version = "0.2.0"
-source = "git+https://github.com/bytechainx/decimalx.git?rev=5306256bdb10728b16858ca85c2f8fe80633466d#5306256bdb10728b16858ca85c2f8fe80633466d"
+source = "git+https://github.com/bytechainx/decimalx.git?rev=f993df8beb9f49e45f5a5d6da2b662833db452fd#f993df8beb9f49e45f5a5d6da2b662833db452fd"
 dependencies = [
  "kernel",
  "serde",
@@ -551,7 +551,7 @@ dependencies = [
 [[package]]
 name = "temporal"
 version = "0.1.1"
-source = "git+https://github.com/bytechainx/temporal.git?rev=741c636a388e35049397b3b0b26653555fe0f9d8#741c636a388e35049397b3b0b26653555fe0f9d8"
+source = "git+https://github.com/bytechainx/temporal.git?rev=27ef484c844755392238a282e9500c0fc8c437a2#27ef484c844755392238a282e9500c0fc8c437a2"
 dependencies = [
  "thiserror",
 ]
