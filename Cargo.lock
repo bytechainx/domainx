@@ -551,7 +551,7 @@ dependencies = [
 [[package]]
 name = "temporal"
 version = "0.1.1"
-source = "git+https://github.com/bytechainx/temporal.git?rev=e14508ec106ce0c3c004aff0a4862a6bc13c6bd6#e14508ec106ce0c3c004aff0a4862a6bc13c6bd6"
+source = "git+https://github.com/bytechainx/temporal.git?rev=0cc0446cee9367be43804a722eb7a666d83f2c1f#0cc0446cee9367be43804a722eb7a666d83f2c1f"
 dependencies = [
  "thiserror",
 ]
