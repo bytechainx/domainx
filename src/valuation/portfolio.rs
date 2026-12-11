@@ -1,4 +1,8 @@
 //! 跨资产组合估值输出与估值执行函数（`PNL-01` / `PNL-02`）。
+// [INPUT]: 依赖估值上下文、原生资产损益、报价与十进制运算。
+// [OUTPUT]: 提供组合估值入口、覆盖状态、已估值组合与资产缺口明细。
+// [POS]: 执行跨资产估值并校验组合反序列化的不变量。
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
 use super::{
     NativeAssetPnL, PitQualification, ValuationContext, ValuationError, ValuedPnL,
@@ -17,7 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub enum ValuationCoverage {
     /// 所有资产均已完成合格估值，可输出完整组合总损益。
     Complete,
-    /// 至少存在一项缺少合格 PIT 报价的资产，绝不补零伪造完整总损益。
+    /// 至少存在一项缺少合格 `PIT` 报价的资产，绝不补零伪造完整总损益。
     Incomplete,
 }
 
@@ -28,12 +32,12 @@ pub enum ValuationCoverage {
 pub enum UnvaluedReason {
     /// 上下文中缺少 `(asset -> report_asset)` 方向汇率报价。
     MissingQuote,
-    /// 报价未通过 PIT 合格校验。
+    /// 报价未通过 `PIT` 合格校验。
     UnqualifiedQuote {
         /// 不合格说明。
         reason: String,
     },
-    /// 报价观测或可用时刻晚于估值时刻（严格 PIT 拒绝未来报价泄漏）。
+    /// 报价观测或可用时刻晚于估值时刻（严格 `PIT` 拒绝未来报价泄漏）。
     FutureQuote {
         /// 违规的未来报价时刻（观测时刻或系统可用时刻）。
         #[serde(with = "crate::time::serde_unix_time_ns")]
@@ -177,34 +181,35 @@ impl PortfolioValuation {
         &self.valued_entries
     }
 
-    /// 返回缺少合格报价或未通过 PIT 校验的资产缺口明细。
+    /// 返回缺少合格报价或未通过 `PIT` 校验的资产缺口明细。
     #[must_use]
     pub fn unvalued_entries(&self) -> &[UnvaluedAssetEntry] {
         &self.unvalued_entries
     }
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PortfolioValuationWire {
+    report_asset: AssetId,
+    #[serde(with = "crate::time::serde_unix_time_ns")]
+    as_of: UnixTimeNs,
+    policy_version: String,
+    #[serde(with = "rounding_serde")]
+    rounding: RoundingStrategy,
+    #[serde(default)]
+    target_scale: Option<u8>,
+    coverage: ValuationCoverage,
+    #[serde(default)]
+    total_valued_pnl: Option<Decimal>,
+    #[serde(default)]
+    valued_entries: Vec<ValuedPnL>,
+    #[serde(default)]
+    unvalued_entries: Vec<UnvaluedAssetEntry>,
+}
+
 impl<'de> Deserialize<'de> for PortfolioValuation {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(rename_all = "camelCase", deny_unknown_fields)]
-        struct PortfolioValuationWire {
-            report_asset: AssetId,
-            #[serde(with = "crate::time::serde_unix_time_ns")]
-            as_of: UnixTimeNs,
-            policy_version: String,
-            #[serde(with = "rounding_serde")]
-            rounding: RoundingStrategy,
-            #[serde(default)]
-            target_scale: Option<u8>,
-            coverage: ValuationCoverage,
-            #[serde(default)]
-            total_valued_pnl: Option<Decimal>,
-            #[serde(default)]
-            valued_entries: Vec<ValuedPnL>,
-            #[serde(default)]
-            unvalued_entries: Vec<UnvaluedAssetEntry>,
-        }
         let wire = PortfolioValuationWire::deserialize(deserializer)?;
         validate_non_empty_meta(&wire.policy_version, "policy_version")
             .map_err(de::Error::custom)?;
@@ -214,45 +219,7 @@ impl<'de> Deserialize<'de> for PortfolioValuation {
             return Err(de::Error::custom(format!("target_scale({scale}) 超出最大精度")));
         }
 
-        let mut seen_assets = BTreeSet::new();
-        for entry in &wire.valued_entries {
-            if entry.report_asset() != &wire.report_asset
-                || entry.as_of() != wire.as_of
-                || entry.rounding() != wire.rounding
-                || entry.target_scale() != wire.target_scale
-            {
-                return Err(de::Error::custom(
-                    "ValuedPnL 明细与组合报告资产、估值时刻或舍入精度策略不一致",
-                ));
-            }
-            if !seen_assets.insert(entry.native_asset()) {
-                return Err(de::Error::custom(format!(
-                    "valued_entries 存在重复资产: {}",
-                    entry.native_asset()
-                )));
-            }
-        }
-        for unvalued in &wire.unvalued_entries {
-            if unvalued.asset() == &wire.report_asset {
-                return Err(de::Error::custom(format!(
-                    "报告资产 {} 不得进入 unvalued_entries",
-                    wire.report_asset
-                )));
-            }
-            if !seen_assets.insert(unvalued.asset()) {
-                return Err(de::Error::custom(format!(
-                    "资产 {} 在 valued_entries 与 unvalued_entries 中重复或重叠",
-                    unvalued.asset()
-                )));
-            }
-            if let UnvaluedReason::FutureQuote { quote_as_of, valuation_as_of } = unvalued.reason()
-                && (*quote_as_of <= *valuation_as_of || *valuation_as_of != wire.as_of)
-            {
-                return Err(de::Error::custom(
-                    "FutureQuote 的 valuation_as_of 必须等于组合 as_of 且 quote_as_of > valuation_as_of",
-                ));
-            }
-        }
+        validate_portfolio_entries::<D::Error>(&wire)?;
 
         match wire.coverage {
             ValuationCoverage::Complete => {
@@ -294,6 +261,47 @@ impl<'de> Deserialize<'de> for PortfolioValuation {
     }
 }
 
+fn validate_portfolio_entries<E: de::Error>(wire: &PortfolioValuationWire) -> Result<(), E> {
+    let mut seen_assets = BTreeSet::new();
+    for entry in &wire.valued_entries {
+        if entry.report_asset() != &wire.report_asset
+            || entry.as_of() != wire.as_of
+            || entry.rounding() != wire.rounding
+            || entry.target_scale() != wire.target_scale
+        {
+            return Err(E::custom("ValuedPnL 明细与组合报告资产、估值时刻或舍入精度策略不一致"));
+        }
+        if !seen_assets.insert(entry.native_asset()) {
+            return Err(E::custom(format!(
+                "valued_entries 存在重复资产: {}",
+                entry.native_asset()
+            )));
+        }
+    }
+    for unvalued in &wire.unvalued_entries {
+        if unvalued.asset() == &wire.report_asset {
+            return Err(E::custom(format!(
+                "报告资产 {} 不得进入 unvalued_entries",
+                wire.report_asset
+            )));
+        }
+        if !seen_assets.insert(unvalued.asset()) {
+            return Err(E::custom(format!(
+                "资产 {} 在 valued_entries 与 unvalued_entries 中重复或重叠",
+                unvalued.asset()
+            )));
+        }
+        if let UnvaluedReason::FutureQuote { quote_as_of, valuation_as_of } = unvalued.reason()
+            && (*quote_as_of <= *valuation_as_of || *valuation_as_of != wire.as_of)
+        {
+            return Err(E::custom(
+                "FutureQuote 的 valuation_as_of 必须等于组合 as_of 且 quote_as_of > valuation_as_of",
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// 对多资产原生损益按 [`ValuationContext`] 执行严格跨资产组合估值（`PNL-01` / `PNL-02`）。
 ///
 /// 1. 先按相同原生资产受检聚合（不发生跨资产裸加）；
@@ -320,21 +328,7 @@ pub fn value_portfolio(
 
     for (asset, native_amount) in aggregated {
         if &asset == ctx.report_asset() {
-            let valued_amount = match ctx.target_scale() {
-                Some(scale) => native_amount.checked_rescale(scale, ctx.rounding())?,
-                None => native_amount,
-            };
-            valued_entries.push(ValuedPnL {
-                native_asset: asset,
-                native_amount,
-                report_asset: ctx.report_asset().clone(),
-                valued_amount,
-                as_of: ctx.as_of(),
-                rounding: ctx.rounding(),
-                target_scale: ctx.target_scale(),
-                applied_rate: None,
-                evidence_ref: None,
-            });
+            valued_entries.push(value_report_asset(asset, native_amount, ctx)?);
             continue;
         }
 
@@ -406,5 +400,27 @@ pub fn value_portfolio(
         total_valued_pnl,
         valued_entries,
         unvalued_entries,
+    })
+}
+
+fn value_report_asset(
+    asset: AssetId,
+    native_amount: Decimal,
+    ctx: &ValuationContext,
+) -> Result<ValuedPnL, ValuationError> {
+    let valued_amount = match ctx.target_scale() {
+        Some(scale) => native_amount.checked_rescale(scale, ctx.rounding())?,
+        None => native_amount,
+    };
+    Ok(ValuedPnL {
+        native_asset: asset,
+        native_amount,
+        report_asset: ctx.report_asset().clone(),
+        valued_amount,
+        as_of: ctx.as_of(),
+        rounding: ctx.rounding(),
+        target_scale: ctx.target_scale(),
+        applied_rate: None,
+        evidence_ref: None,
     })
 }
