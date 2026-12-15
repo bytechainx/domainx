@@ -123,7 +123,7 @@ dependencies = [
 [[package]]
 name = "decimalx"
 version = "0.2.0"
-source = "git+https://github.com/bytechainx/decimalx.git?rev=45194cfe3c996f157ee179e6944e6d3d1f821810#45194cfe3c996f157ee179e6944e6d3d1f821810"
+source = "git+https://github.com/bytechainx/decimalx.git?rev=b55b7512eb83221851cbbd00b1a41ac0f9f01ddc#b55b7512eb83221851cbbd00b1a41ac0f9f01ddc"
 dependencies = [
  "kernel",
  "serde",
@@ -228,7 +228,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 [[package]]
 name = "kernel"
 version = "0.5.0"
-source = "git+https://github.com/bytechainx/kernel.git?rev=87312c07e2ae2f96767171006e5496f9d3304988#87312c07e2ae2f96767171006e5496f9d3304988"
+source = "git+https://github.com/bytechainx/kernel.git?rev=6327b4cc1db701eb6e666a2a8135a9c34476bcbb#6327b4cc1db701eb6e666a2a8135a9c34476bcbb"
 dependencies = [
  "loom",
  "thiserror",
@@ -551,7 +551,7 @@ dependencies = [
 [[package]]
 name = "temporal"
 version = "0.1.1"
-source = "git+https://github.com/bytechainx/temporal.git?rev=0cc0446cee9367be43804a722eb7a666d83f2c1f#0cc0446cee9367be43804a722eb7a666d83f2c1f"
+source = "git+https://github.com/bytechainx/temporal.git?rev=0c268e39f7a6ffd2387755e4d90e18edc54ab7de#0c268e39f7a6ffd2387755e4d90e18edc54ab7de"
 dependencies = [
  "thiserror",
 ]
