@@ -56,6 +56,11 @@ pub use identity::{
     IdentityError, InstrumentIdentity, OptionKind, ProductLine,
 };
 
+mod guds_types;
+pub use guds_types::{
+    CanonicalString, DimensionId, ExactUint64, GudsTypeError, MissingReason, UnitId, ValuePresence,
+};
+
 mod strong_types;
 pub use strong_types::{
     ASSET_ID_MAX_LEN, AssetId, InstrumentSpec, StrongOrderId, StrongPortfolioId, StrongPositionId,
