@@ -2,7 +2,14 @@
 
 本仓库从独立 Git 源码版本 `0.1.5` 开始维护，不发布到 crates.io。
 
-## [0.2.0] - 2026-12-08
+## [0.2.0] - 2026-12-24
+
+### 新增
+
+- 强类型订单、持仓、成交、回报与组合 ID，`AssetId`、`InstrumentSpec` 及 tick / step 校验。
+- GSTS 资产与合约身份边界、受检订单和成交入口、单位与汇率值对象，以及跨资产组合估值。
+- `FiniteF64`、`NumericMode` 与带来源信息的十进制值，明确近似数值边界。
+- GUDS 基础类型 `CanonicalString`、`DimensionId`、`ExactUint64`、`MissingReason`、`UnitId`、`ValuePresence` 及错误类型 `GudsTypeError`。
 
 ### 变更
 
