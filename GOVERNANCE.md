@@ -4,7 +4,7 @@
 - 治理版本：`2.0.0`
 - repo_id：`domainx`（profile `rust-module`）
 - canonical：GitHub `bytechainx/domainx`（repository_id 1384264587，默认分支 `main`）
-- mirror：GitLab `xhyperium/type/domainx`（project_id 31，github_to_gitlab）
+- mirror：GitLab `foundation/type/domainx`（project_id 31，github_to_gitlab）
 - CI/CD 平台：GitLab Only（Verified Before Push，禁止双 pushurl 与直推 main）
 - policy_id：`repository-governance`
 - 适用检查项（10）：`repository_identity`、`branch_policy`、`ci_authority`、`mirror_configuration`、`verified_before_push`、`promotion_isolation`、`cargo_format`、`cargo_clippy`、`cargo_test`、`cargo_doc`
